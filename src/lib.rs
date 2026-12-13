@@ -10,7 +10,7 @@
 //!
 //! The driver splits into small, testable pieces:
 //!
-//! - [`io`]: register access over a [`I2c`](embedded_hal::i2c::I2c) bus.
+//! - [`io`]: register access over a `embedded_hal::i2c::I2c` bus.
 //! - [`logic`]: pure gesture/coordinate decoding helpers.
 //! - [`state`]: IRQ gated polling state machine and contact tracking.
 //! - [`panel`]: the TCA6408A expander that drives `TP_RESET`, `RES`, and `CS`.
@@ -46,7 +46,7 @@
 //! # }
 //! ```
 //!
-//! [`I2c`](embedded_hal::i2c::I2c) implementations come straight from the HAL of
+//! `embedded_hal::i2c::I2c` implementations come straight from the HAL of
 //! the target, so the same driver works on ESP32-S3, STM32, RP2040, and host
 //! mocks.
 

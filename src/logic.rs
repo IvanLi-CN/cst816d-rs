@@ -63,7 +63,7 @@ impl TouchSnapshot {
         }
     }
 
-    /// Decode the gesture into a named [`Gesture`](crate::Gesture).
+    /// Decode the gesture into a named [`crate::Gesture`].
     pub const fn gesture(&self) -> Option<crate::Gesture> {
         crate::Gesture::from_raw(self.gesture_raw)
     }

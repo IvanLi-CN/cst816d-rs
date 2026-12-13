@@ -25,7 +25,7 @@ use embedded_hal_async::i2c::I2c;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Config {
-    /// 7-bit I2C address; defaults to [`regs::ADDR`](crate::regs::ADDR).
+    /// 7-bit I2C address; defaults to [`crate::regs::ADDR`].
     pub address: u8,
 }
 

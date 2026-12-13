@@ -48,6 +48,13 @@ The three public surfaces — crates.io package, Git tag, GitHub Release — mus
 bind the same source SHA. A tag that already points at a different commit fails
 the run instead of being moved.
 
+`finalize` creates the tag through the GitHub Releases API rather than by
+pushing a ref. `GITHUB_TOKEN` cannot push a tag whose commit tree differs from
+the default branch in `.github/workflows`, which is exactly the case for a
+release commit that predates later workflow changes. The API call still binds
+the tag and the Release to the same source SHA, and an existing tag that points
+elsewhere still fails the run.
+
 ## Bootstrap exception
 
 Trusted Publishing requires the crate to exist, so the very first version cannot

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "SemVer target: patch, minor, major, or the exact version already present in Cargo.toml."
+        description: "SemVer target: patch, minor, major, auto, or an exact X.Y.Z. auto releases the version already in Cargo.toml; see docs/release.md."
         required: true
         type: string
       source_sha:

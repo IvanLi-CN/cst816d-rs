@@ -12,6 +12,13 @@ active IRQ line. The driver targets `embedded-hal` 1.0 and owns no pins, delays,
 or display hardware, so the same code runs on a microcontroller and on host
 unit tests.
 
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [`CONTEXT.md`](CONTEXT.md) | Project vocabulary, including the release terms. |
+| [`docs/`](docs/README.md) | Release contract, SemVer governance, and templates. |
+
 ## Blocking and async
 
 One API, two builds. The default build takes an `embedded_hal::i2c::I2c` bus;

@@ -55,6 +55,25 @@ release commit that predates later workflow changes. The API call still binds
 the tag and the Release to the same source SHA, and an existing tag that points
 elsewhere still fails the run.
 
+### Workflow-file limitation
+
+`GITHUB_TOKEN` may not create a ref, and may not create a Release, for a commit
+whose `.github/workflows` tree differs from the default branch. A release of
+the current `main` head never hits this, because the trees match. Recovering an
+older commit does: the release commit predates whatever workflow edits landed
+afterwards.
+
+For that case, create the tag by hand at the release source, then re-run the
+workflow so `finalize` only creates the Release:
+
+```bash
+git tag -a "v$VERSION" "$SOURCE_SHA" -m "cst816d $VERSION"
+git push origin "v$VERSION"
+```
+
+This is the only step that needs owner credentials; publishing still goes
+through Trusted Publishing.
+
 ## Bootstrap exception
 
 Trusted Publishing requires the crate to exist, so the very first version cannot

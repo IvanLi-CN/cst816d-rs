@@ -1,0 +1,187 @@
+name: Release
+
+# Manual version release delivery: the owner supplies one SemVer target and the
+# workflow resolves it against the trusted crates.io baseline, verifies the exact
+# source commit, publishes one package, and binds tag + GitHub Release to that SHA.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "SemVer target: patch, minor, major, or the exact version already present in Cargo.toml."
+        required: true
+        type: string
+      source_sha:
+        description: "Commit SHA on main to release. Leave empty to use the current main HEAD."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CRATE_NAME: cst816d
+
+jobs:
+  resolve:
+    name: Resolve release target
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.target.outputs.version }}
+      source_sha: ${{ steps.target.outputs.source_sha }}
+      baseline: ${{ steps.target.outputs.baseline }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve target against trusted baseline
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TARGET: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          CRATE: ${{ env.CRATE_NAME }}
+        run: |
+          set -euo pipefail
+          python3 scripts/resolve_release_target.py \
+            --repo "$REPOSITORY" \
+            --crate "$CRATE" \
+            --target "$TARGET" \
+            --source-sha "$SOURCE_SHA" \
+            --output release-target.json
+          jq -r '"version=\(.version)\nsource_sha=\(.source_sha)\nbaseline=\(.baseline // "none")"' \
+            release-target.json >> "$GITHUB_OUTPUT"
+
+      - name: Upload immutable target
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-target
+          path: release-target.json
+          if-no-files-found: error
+          retention-days: 90
+
+  preflight:
+    name: Verify package and source
+    needs: resolve
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.source_sha }}
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify manifest version matches resolved target
+        env:
+          EXPECTED: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          actual="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          if [[ "$actual" != "$EXPECTED" ]]; then
+            echo "Cargo.toml has $actual but the release target resolved to $EXPECTED" >&2
+            echo "Bump the version in a normal PR first, then re-run this workflow." >&2
+            exit 1
+          fi
+
+      - name: Verify required checks passed on the source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.resolve.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_source_checks.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --sha "$SHA" \
+            --expected fmt clippy test docs msrv nostd package
+
+      - name: Package locked source
+        run: cargo package --locked
+
+  publish:
+    name: Publish to crates.io
+    needs: [resolve, preflight]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.source_sha }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Package exact source
+        run: cargo package --locked
+
+      - name: Exchange OIDC token for crates.io token
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - name: Publish exact package
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
+
+      - name: Wait for registry visibility
+        env:
+          CRATE: ${{ env.CRATE_NAME }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: python3 scripts/wait_for_registry.py --crate "$CRATE" --version "$VERSION"
+
+  finalize:
+    name: Tag and publish GitHub Release
+    needs: [resolve, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Bind tag to the released commit
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+          SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            existing="$(git rev-list -n1 "$tag")"
+            if [[ "$existing" != "$SOURCE_SHA" ]]; then
+              echo "tag $tag already points at $existing, not $SOURCE_SHA" >&2
+              exit 1
+            fi
+          else
+            git tag -a "$tag" "$SOURCE_SHA" -m "cst816d $VERSION"
+            git push origin "$tag"
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          python3 scripts/release_notes.py --version "$VERSION" --output release-notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag already exists; nothing to do"
+          else
+            gh release create "$tag" --title "cst816d $VERSION" --notes-file release-notes.md
+          fi

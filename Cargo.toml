@@ -1,0 +1,28 @@
+[package]
+name = "cst816d"
+version = "0.1.0"
+authors = ["Ivan Li <ivanli2048@gmail.com>"]
+edition = "2021"
+rust-version = "1.85"
+description = "no_std CST816D self-capacitance touch controller driver for embedded-hal"
+readme = "README.md"
+repository = "https://github.com/IvanLi-CN/cst816d-rs"
+license = "MIT OR Apache-2.0"
+keywords = ["embedded-hal", "cst816d", "touch", "touchscreen", "no-std"]
+categories = ["embedded", "hardware-support", "no-std"]
+exclude = [".github", "docs", "scripts", "lefthook.yml", "rust-toolchain.toml"]
+
+[features]
+default = []
+# Selects the async API: `Cst816d` then requires an `embedded-hal-async` I2C bus
+# and every IO method becomes `async fn`.
+async = ["dep:embedded-hal-async"]
+defmt = ["dep:defmt"]
+
+[dependencies]
+defmt = { version = "1", optional = true }
+embedded-hal = { version = "1", default-features = false }
+embedded-hal-async = { version = "1", optional = true, default-features = false }
+
+[dev-dependencies]
+pollster = "0.4"

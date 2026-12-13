@@ -1,0 +1,102 @@
+# Release contract
+
+Manual version release delivery with a single owner-supplied SemVer target. The
+workflow resolves that target against the trusted crates.io baseline, verifies
+the exact source commit, publishes one package, and binds tag + GitHub Release to
+that same commit.
+
+## Inputs
+
+`Release` is `workflow_dispatch` only. It takes two inputs:
+
+| Input | Meaning |
+| --- | --- |
+| `version` | `patch`, `minor`, `major`, `auto`, or an exact `X.Y.Z` |
+| `source_sha` | Commit on `main` to release. Empty means the current `main` HEAD. |
+
+`version` is the only version input. There is no separate mode, channel, or
+impact field: symbolic and exact targets are two branches of the same field.
+
+## Why the bump lives in a PR
+
+`main` is PR-only. The release workflow never writes to `main` and never edits
+`Cargo.toml`, so the version bump must already be merged before dispatch:
+
+1. Open a normal PR that bumps `Cargo.toml` and `CHANGELOG.md`.
+2. Merge it once the required checks pass.
+3. Dispatch `Release` with the matching target.
+
+If the resolved version does not equal the `Cargo.toml` version at the source
+commit, `preflight` fails with an explicit message instead of guessing.
+
+## Stages
+
+| Job | Verifies |
+| --- | --- |
+| `resolve` | Source is an ancestor of `main`; target resolves to a version greater than the published baseline; the version is not already published |
+| `preflight` | `Cargo.toml` carries the resolved version; every required check passed on the exact source commit; `cargo package --locked` succeeds |
+| `publish` | `cargo publish --locked` through OIDC; crates.io then reports the version as visible and not yanked |
+| `finalize` | Tag `vX.Y.Z` points at the source commit; GitHub Release uses the same tag |
+
+The three public surfaces — crates.io package, Git tag, GitHub Release — must all
+bind the same source SHA. A tag that already points at a different commit fails
+the run instead of being moved.
+
+## Bootstrap exception
+
+Trusted Publishing requires the crate to exist, so the very first version cannot
+use OIDC:
+
+1. From a verified `main` commit, publish `0.1.0` once with a minimal,
+   short-lived crates.io API token.
+2. Confirm `https://crates.io/api/v1/crates/cst816d/0.1.0` is visible.
+3. Revoke the token immediately and configure the GitHub Trusted Publisher for
+   this repository.
+4. Use the workflow for every later version.
+
+Do not keep a long-lived `CARGO_REGISTRY_TOKEN` secret as a fallback.
+
+## Recovery
+
+Versions are immutable. Re-running the workflow for an already published version
+must not republish:
+
+- If the crate version exists but the tag or Release is missing, create the
+  missing surface at the same source SHA.
+- If the tag points at another commit, or the surfaces disagree on the source,
+  stop and resolve by hand.
+- If a run fails after publishing but before tagging, re-dispatch with the same
+  target: `resolve` reports the version as already published and the run stops
+  before any second `cargo publish`.
+
+## Failure notification
+
+Not configured. The repository has no approved notification transport, so
+failures are visible through the Actions run and the required check state only.
+Adding a transport requires an explicit owner decision recorded in this file.
+
+## Quality gates
+
+`.github/quality-gates.json` declares the required checks and the PR-only,
+signed-commit policy. `python3 scripts/check_quality_gates.py` fails when the
+declaration and `.github/workflows/ci.yml` drift apart.
+
+## Branch protection alignment
+
+Every CI run validates the checked-in declaration against the workflow job names:
+
+```bash
+python3 scripts/check_quality_gates.py --allow-unchecked-branch-protection
+```
+
+During an alignment pass, supply the live GitHub state so the branch protection
+and required-check surfaces are compared too:
+
+```bash
+gh api repos/IvanLi-CN/cst816d-rs/branches/main/protection > /tmp/branch-protection.json
+gh api repos/IvanLi-CN/cst816d-rs/branches/main/protection/required_status_checks \
+  --jq '{required_checks: .contexts}' > /tmp/required-checks.json
+python3 scripts/check_quality_gates.py \
+  --github-branch-protection-file /tmp/branch-protection.json \
+  --github-required-checks-file /tmp/required-checks.json
+```

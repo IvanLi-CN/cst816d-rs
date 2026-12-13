@@ -6,7 +6,7 @@
 //! means driving that expander, which is why its driver lives beside the touch
 //! driver instead of in board code.
 //!
-//! Like [`Cst816d`](crate::Cst816d), the IO methods exist in a blocking and an
+//! Like [`crate::Cst816d`], the IO methods exist in a blocking and an
 //! `async` flavour selected by the crate's `async` feature.
 
 #[cfg(not(feature = "async"))]

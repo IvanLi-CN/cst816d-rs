@@ -17,6 +17,12 @@ that same commit.
 `version` is the only version input. There is no separate mode, channel, or
 impact field: symbolic and exact targets are two branches of the same field.
 
+| Target | Resolves to |
+| --- | --- |
+| `auto` | The version already committed in `Cargo.toml`. This is the normal path once the bump PR has merged. |
+| `patch` / `minor` / `major` | One step above the trusted crates.io baseline. Fails when the result differs from `Cargo.toml`. |
+| `X.Y.Z` | That exact version, checked against the baseline and `Cargo.toml`. |
+
 ## Why the bump lives in a PR
 
 `main` is PR-only. The release workflow never writes to `main` and never edits

@@ -161,33 +161,28 @@ jobs:
           ref: ${{ needs.resolve.outputs.source_sha }}
           fetch-depth: 0
 
-      - name: Configure git identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Bind tag to the released commit
+      - name: Verify the tag does not point at another commit
         env:
           VERSION: ${{ needs.resolve.outputs.version }}
           SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
         run: |
           set -euo pipefail
           tag="v$VERSION"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            existing="$(git rev-list -n1 "$tag")"
-            if [[ "$existing" != "$SOURCE_SHA" ]]; then
-              echo "tag $tag already points at $existing, not $SOURCE_SHA" >&2
-              exit 1
-            fi
-          else
-            git tag -a "$tag" "$SOURCE_SHA" -m "cst816d $VERSION"
-            git push origin "$tag"
+          # A tag push from GITHUB_TOKEN is rejected when the commit tree differs
+          # from the default branch in .github/workflows, so the tag is created by
+          # the release API below. Verify any existing tag first.
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null || true)"
+          if [[ -n "$existing" && "$existing" != "$SOURCE_SHA" ]]; then
+            echo "tag $tag already points at $existing, not $SOURCE_SHA" >&2
+            exit 1
           fi
+          echo "tag $tag will be created at $SOURCE_SHA"
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.resolve.outputs.version }}
+          SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
         run: |
           set -euo pipefail
           tag="v$VERSION"
@@ -195,5 +190,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "release $tag already exists; nothing to do"
           else
-            gh release create "$tag" --title "cst816d $VERSION" --notes-file release-notes.md
+            gh release create "$tag" --target "$SOURCE_SHA" --title "cst816d $VERSION" --notes-file release-notes.md
           fi

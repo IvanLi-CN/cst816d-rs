@@ -172,7 +172,19 @@ jobs:
           # A tag push from GITHUB_TOKEN is rejected when the commit tree differs
           # from the default branch in .github/workflows, so the tag is created by
           # the release API below. Verify any existing tag first.
-          existing="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null || true)"
+          # Read the ref, not the commit: an absent
+          # tag makes `gh api` print its error body on stdout, and a bare `|| true`
+          # would capture that body as if it were a SHA. Only a well-formed ref
+          # counts as an existing tag.
+          existing=""
+          ref_json="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>/dev/null || true)"
+          if printf '%s' "$ref_json" | jq -e '.object.sha' >/dev/null 2>&1; then
+            existing="$(printf '%s' "$ref_json" | jq -r '.object.sha')"
+            if [[ "$(printf '%s' "$ref_json" | jq -r '.object.type')" == "tag" ]]; then
+              # Annotated tag: the ref points at the tag object, not the commit.
+              existing="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$existing" --jq '.object.sha')"
+            fi
+          fi
           if [[ -n "$existing" && "$existing" != "$SOURCE_SHA" ]]; then
             echo "tag $tag already points at $existing, not $SOURCE_SHA" >&2
             exit 1

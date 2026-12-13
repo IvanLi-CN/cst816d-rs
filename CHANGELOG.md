@@ -5,6 +5,14 @@ and every released version is published to crates.io, tagged `vX.Y.Z`, and bound
 to the same source commit. See `docs/semver-governance.md` for the impact
 classification used when deciding the next version.
 
+## [0.1.1] - 2026-12-13
+
+### Notes
+
+- No public API change. This version exercises the Trusted Publishing release
+  path end to end: OIDC token exchange, `cargo publish`, the `vX.Y.Z` tag, and
+  the GitHub Release bound to the same source commit.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

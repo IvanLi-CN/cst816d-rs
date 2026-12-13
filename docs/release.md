@@ -116,6 +116,21 @@ Not configured. The repository has no approved notification transport, so
 failures are visible through the Actions run and the required check state only.
 Adding a transport requires an explicit owner decision recorded in this file.
 
+## Verification status
+
+`0.1.1` exercised `resolve`, `preflight`, and `publish` end to end, including
+the OIDC exchange; no token or secret was involved. Its `finalize` could not run
+automatically, because the release commit predates the workflow fixes that
+followed it, so the tag and the Release were created by hand at the same source
+SHA. The surfaces agree: crates.io `0.1.1`, tag `v0.1.1` at `16f61b2`, Release
+`v0.1.1`.
+
+`finalize`'s automatic path — creating both surfaces without owner credentials —
+is therefore still unexercised. It only applies when the release source is the
+default branch head, so the next release from a clean `main` is what proves it.
+Until then, treat `finalize` as designed but unproven, and prefer a hand-created
+tag if the surfaces must appear immediately.
+
 ## Quality gates
 
 `.github/quality-gates.json` declares the required checks and the PR-only,

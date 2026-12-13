@@ -62,6 +62,15 @@ use OIDC:
 
 Do not keep a long-lived `CARGO_REGISTRY_TOKEN` secret as a fallback.
 
+### Bootstrap status
+
+Completed for `0.1.0` on 2026-12-13: the crate was published once with a
+`publish-new` token restricted to the `cst816d` crate, the token was revoked
+immediately after, and the Trusted Publisher for `IvanLi-CN/cst816d-rs` /
+`release.yml` with an empty environment is configured. The repository holds no
+crates.io secret. Every later version goes through `Release`; do not repeat the
+bootstrap.
+
 ## Recovery
 
 Versions are immutable. Re-running the workflow for an already published version

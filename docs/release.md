@@ -76,13 +76,13 @@ bootstrap.
 Versions are immutable. Re-running the workflow for an already published version
 must not republish:
 
-- If the crate version exists but the tag or Release is missing, create the
-  missing surface at the same source SHA.
+- If the crate version exists but the tag or Release is missing, re-dispatch the
+  same target. `resolve` reports `published=true`, `publish` is skipped, and
+  `finalize` creates the missing surface at the same source SHA.
 - If the tag points at another commit, or the surfaces disagree on the source,
   stop and resolve by hand.
-- If a run fails after publishing but before tagging, re-dispatch with the same
-  target: `resolve` reports the version as already published and the run stops
-  before any second `cargo publish`.
+- A recovery run still verifies the source commit, the manifest version, and the
+  required checks; only the publish step is skipped.
 
 ## Failure notification
 

@@ -130,18 +130,25 @@ def main() -> int:
             f"({checked_in}); bump the version in a normal PR, then re-run"
         )
 
-    if version in versions:
-        raise SystemExit(f"{args.crate} {version} is already published; releases are immutable")
+    already_published = version in versions
+    if already_published:
+        # Versions are immutable, so a published version is a recovery run: the
+        # workflow skips publishing and only completes the missing surfaces for
+        # the same source commit.
+        print(
+            f"{args.crate} {version} is already published; recovery mode",
+            file=sys.stderr,
+        )
+    else:
+        if baseline is not None and parse_semver(version)[:3] <= parse_semver(baseline)[:3]:
+            raise SystemExit(f"{version} is not greater than the published baseline {baseline}")
 
-    if baseline is not None and parse_semver(version)[:3] <= parse_semver(baseline)[:3]:
-        raise SystemExit(f"{version} is not greater than the published baseline {baseline}")
-
-    try:
-        state = lookup(args.crate, version)
-    except RegistryError as exc:
-        raise SystemExit(f"crates.io lookup failed: {exc}") from exc
-    if state.get("exists"):
-        raise SystemExit(f"{args.crate} {version} already exists on crates.io")
+        try:
+            state = lookup(args.crate, version)
+        except RegistryError as exc:
+            raise SystemExit(f"crates.io lookup failed: {exc}") from exc
+        if state.get("exists"):
+            raise SystemExit(f"{args.crate} {version} already exists on crates.io")
 
     payload = {
         "schema_version": 1,
@@ -152,6 +159,7 @@ def main() -> int:
         "baseline": baseline,
         "checked_in_version": checked_in,
         "published_versions": versions,
+        "published": already_published,
     }
     args.output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(payload, sort_keys=True))

@@ -36,6 +36,7 @@ jobs:
       version: ${{ steps.target.outputs.version }}
       source_sha: ${{ steps.target.outputs.source_sha }}
       baseline: ${{ steps.target.outputs.baseline }}
+      published: ${{ steps.target.outputs.published }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,7 +59,7 @@ jobs:
             --target "$TARGET" \
             --source-sha "$SOURCE_SHA" \
             --output release-target.json
-          jq -r '"version=\(.version)\nsource_sha=\(.source_sha)\nbaseline=\(.baseline // "none")"' \
+          jq -r '"version=\(.version)\nsource_sha=\(.source_sha)\nbaseline=\(.baseline // "none")\npublished=\(.published)"' \
             release-target.json >> "$GITHUB_OUTPUT"
 
       - name: Upload immutable target
@@ -113,6 +114,8 @@ jobs:
   publish:
     name: Publish to crates.io
     needs: [resolve, preflight]
+    # Recovery runs resolve an already published version and must not republish.
+    if: needs.resolve.outputs.published != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -145,6 +148,8 @@ jobs:
   finalize:
     name: Tag and publish GitHub Release
     needs: [resolve, publish]
+    # Runs after a fresh publish, and after a recovery run that skipped publish.
+    if: needs.resolve.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -153,6 +158,11 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.source_sha }}
           fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Bind tag to the released commit
         env:

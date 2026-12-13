@@ -163,6 +163,7 @@ jobs:
 
       - name: Verify the tag does not point at another commit
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.resolve.outputs.version }}
           SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
         run: |
@@ -189,6 +190,14 @@ jobs:
           python3 scripts/release_notes.py --version "$VERSION" --output release-notes.md
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "release $tag already exists; nothing to do"
-          else
-            gh release create "$tag" --target "$SOURCE_SHA" --title "cst816d $VERSION" --notes-file release-notes.md
+            exit 0
+          fi
+          if ! gh release create "$tag" --target "$SOURCE_SHA" \
+            --title "cst816d $VERSION" --notes-file release-notes.md; then
+            echo "::error::could not create the tag or release for $tag." >&2
+            echo "The Actions token cannot create a ref whose commit tree differs" >&2
+            echo "from the default branch in .github/workflows, which happens when" >&2
+            echo "the release commit predates later workflow edits. Create the tag by" >&2
+            echo "hand at $SOURCE_SHA and re-run this workflow to create the Release." >&2
+            exit 1
           fi

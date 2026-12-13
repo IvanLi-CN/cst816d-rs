@@ -14,6 +14,8 @@ import json
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 try:
@@ -61,34 +63,25 @@ def manifest_version(rev: str) -> str:
 
 
 def published_versions(crate: str) -> list[str]:
-    """Return every non-yanked version currently published for the crate."""
-    payload = subprocess.run(
-        [
-            "python3",
-            "-c",
-            (
-                "import json,urllib.request,sys\n"
-                "crate=sys.argv[1]\n"
-                "req=urllib.request.Request(f'https://crates.io/api/v1/crates/{crate}',"
-                "headers={'User-Agent':'cst816d-rs release workflow'})\n"
-                "try:\n"
-                "    data=json.load(urllib.request.urlopen(req, timeout=20))\n"
-                "except Exception as exc:\n"
-                "    print(json.dumps({'error':str(exc)}))\n"
-                "else:\n"
-                "    print(json.dumps({'versions':[v['num'] for v in data.get('versions',[])"
-                " if not v.get('yanked')]}))\n"
-            ),
-            crate,
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    data = json.loads(payload)
-    if "error" in data:
-        raise SystemExit(f"crates.io lookup failed: {data['error']}")
-    return data["versions"]
+    """Return every non-yanked version currently published for the crate.
+
+    A 404 means the crate has never been published, which is the bootstrap case
+    rather than an error.
+    """
+    request = urllib.request.Request(
+        f"https://crates.io/api/v1/crates/{crate}",
+        headers={"User-Agent": "cst816d-rs release workflow"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = json.load(response)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return []
+        raise SystemExit(f"crates.io lookup failed: HTTP {error.code}") from error
+    except urllib.error.URLError as error:
+        raise SystemExit(f"crates.io lookup failed: {error}") from error
+    return [v["num"] for v in data.get("versions", []) if not v.get("yanked")]
 
 
 def stable_baseline(versions: list[str]) -> str | None:
@@ -112,10 +105,6 @@ def main() -> int:
         raise SystemExit(f"source_sha must be a full 40-character commit SHA: {source_sha}")
 
     # The release source must already be merged into main.
-    subprocess.run(
-        ["git", "merge-base", "--is-ancestor", source_sha, "origin/main"],
-        check=False,
-    )
     if subprocess.run(
         ["git", "merge-base", "--is-ancestor", source_sha, "origin/main"]
     ).returncode != 0:

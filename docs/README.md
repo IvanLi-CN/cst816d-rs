@@ -9,4 +9,4 @@
 Release entry point: [`.github/workflows/release.yml`](../.github/workflows/release.yml)
 (`workflow_dispatch` only). The version bump itself is a normal PR.
 
-Project vocabulary, including the release terms, is in [`../CONTEXT.md`](../CONTEXT.md).
+Domain vocabulary is in [`../GLOSSARY.md`](../GLOSSARY.md).

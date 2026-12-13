@@ -88,15 +88,6 @@ use OIDC:
 
 Do not keep a long-lived `CARGO_REGISTRY_TOKEN` secret as a fallback.
 
-### Bootstrap status
-
-Completed for `0.1.0` on 2026-12-13: the crate was published once with a
-`publish-new` token restricted to the `cst816d` crate, the token was revoked
-immediately after, and the Trusted Publisher for `IvanLi-CN/cst816d-rs` /
-`release.yml` with an empty environment is configured. The repository holds no
-crates.io secret. Every later version goes through `Release`; do not repeat the
-bootstrap.
-
 ## Recovery
 
 Versions are immutable. Re-running the workflow for an already published version
@@ -112,31 +103,8 @@ must not republish:
 
 ## Failure notification
 
-Not configured. The repository has no approved notification transport, so
-failures are visible through the Actions run and the required check state only.
-Adding a transport requires an explicit owner decision recorded in this file.
-
-## Verification status
-
-The whole pipeline has run unattended against the published version. Two runs
-together cover every stage:
-
-- The first `0.1.1` run published through Trusted Publishing — the OIDC
-  exchange, no token and no secret — and then failed in `finalize`, because its
-  release commit predated the workflow fixes that followed it.
-- A later `0.1.1` run at `223375f` used the default branch head as its source.
-  `resolve` reported `published=true`, `publish` was skipped, and `finalize`
-  created the tag and the Release by itself.
-
-Surfaces: crates.io `0.1.1`, tag `v0.1.1` at `223375f`, Release `v0.1.1`.
-
-The second run also exercises the recovery path above: a published version with
-missing surfaces acquires them without a republish.
-
-Each run exposed real defects — a missing git identity, an unreachable recovery
-branch, an implicit `success()` that skipped `finalize`, a `GH_TOKEN` that was
-never passed, and an absent tag mistaken for an existing one. All are fixed; the
-one limit that remains is the platform restriction below.
+Failures surface through the Actions run and the required check state. A
+notification transport may only be added by an explicit owner decision.
 
 ## Quality gates
 

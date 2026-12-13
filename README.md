@@ -16,8 +16,8 @@ unit tests.
 
 | Document | Contents |
 | --- | --- |
-| [`CONTEXT.md`](CONTEXT.md) | Project vocabulary, including the release terms. |
-| [`docs/`](docs/README.md) | Release contract, SemVer governance, and templates. |
+| [`CONTEXT.md`](https://github.com/IvanLi-CN/cst816d-rs/blob/main/CONTEXT.md) | Project vocabulary, including the release terms. |
+| [`docs/`](https://github.com/IvanLi-CN/cst816d-rs/blob/main/docs/README.md) | Release contract, SemVer governance, and templates. |
 
 ## Blocking and async
 
@@ -102,7 +102,7 @@ python3 scripts/check_quality_gates.py
 
 ## Release
 
-Manual, target-only, PR-gated. See [`docs/release.md`](docs/release.md) for the
+Manual, target-only, PR-gated. See [`docs/release.md`](https://github.com/IvanLi-CN/cst816d-rs/blob/main/docs/release.md) for the
 dispatch contract, the bootstrap exception for the first crates.io version, and
 recovery rules.
 

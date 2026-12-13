@@ -5,7 +5,7 @@ and every released version is published to crates.io, tagged `vX.Y.Z`, and bound
 to the same source commit. See `docs/semver-governance.md` for the impact
 classification used when deciding the next version.
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-13
 
 ### Added
 

@@ -16,7 +16,7 @@ unit tests.
 
 | Document | Contents |
 | --- | --- |
-| [`CONTEXT.md`](https://github.com/IvanLi-CN/cst816d-rs/blob/main/CONTEXT.md) | Project vocabulary, including the release terms. |
+| [`GLOSSARY.md`](https://github.com/IvanLi-CN/cst816d-rs/blob/main/GLOSSARY.md) | Domain vocabulary for the driver. |
 | [`docs/`](https://github.com/IvanLi-CN/cst816d-rs/blob/main/docs/README.md) | Release contract, SemVer governance, and templates. |
 
 ## Blocking and async

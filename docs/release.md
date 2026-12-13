@@ -118,18 +118,25 @@ Adding a transport requires an explicit owner decision recorded in this file.
 
 ## Verification status
 
-`0.1.1` exercised `resolve`, `preflight`, and `publish` end to end, including
-the OIDC exchange; no token or secret was involved. Its `finalize` could not run
-automatically, because the release commit predates the workflow fixes that
-followed it, so the tag and the Release were created by hand at the same source
-SHA. The surfaces agree: crates.io `0.1.1`, tag `v0.1.1` at `16f61b2`, Release
-`v0.1.1`.
+The whole pipeline has run unattended against the published version. Two runs
+together cover every stage:
 
-`finalize`'s automatic path — creating both surfaces without owner credentials —
-is therefore still unexercised. It only applies when the release source is the
-default branch head, so the next release from a clean `main` is what proves it.
-Until then, treat `finalize` as designed but unproven, and prefer a hand-created
-tag if the surfaces must appear immediately.
+- The first `0.1.1` run published through Trusted Publishing — the OIDC
+  exchange, no token and no secret — and then failed in `finalize`, because its
+  release commit predated the workflow fixes that followed it.
+- A later `0.1.1` run at `223375f` used the default branch head as its source.
+  `resolve` reported `published=true`, `publish` was skipped, and `finalize`
+  created the tag and the Release by itself.
+
+Surfaces: crates.io `0.1.1`, tag `v0.1.1` at `223375f`, Release `v0.1.1`.
+
+The second run also exercises the recovery path above: a published version with
+missing surfaces acquires them without a republish.
+
+Each run exposed real defects — a missing git identity, an unreachable recovery
+branch, an implicit `success()` that skipped `finalize`, a `GH_TOKEN` that was
+never passed, and an absent tag mistaken for an existing one. All are fixed; the
+one limit that remains is the platform restriction below.
 
 ## Quality gates
 

@@ -149,7 +149,9 @@ jobs:
     name: Tag and publish GitHub Release
     needs: [resolve, publish]
     # Runs after a fresh publish, and after a recovery run that skipped publish.
-    if: needs.resolve.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    # `always()` is required: a custom `if` otherwise gets an implicit success()
+    # prefix, and a skipped publish is not success.
+    if: always() && needs.resolve.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write

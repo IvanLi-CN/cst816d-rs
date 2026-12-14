@@ -47,7 +47,6 @@ it for the whole graph.
 | `io` | `Cst816d` register access: probe, touch header read, single/multi-byte register I/O. |
 | `logic` | `TouchSnapshot` decoding, `Gesture` mapping, vertical gesture direction, coordinate mapping for each panel `Orientation`. |
 | `state` | IRQ-gated polling state machine (`Poll`, `Phase`) and contact edge tracking (`TouchState`). |
-| `panel` | TCA6408A expander that drives `TP_RESET`, `RES`, and `CS` on the front-panel glass. |
 | `regs` | Register addresses and field masks from the datasheet. |
 
 ## Usage

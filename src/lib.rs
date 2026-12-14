@@ -4,16 +4,15 @@
 //! controller with a gesture engine. It lives on I2C (7-bit address `0x15`) and
 //! raises an active IRQ line when a touch or gesture is pending.
 //!
-//! The driver leaves `RST` and `IRQ` routing to the board: on the Mains Aegis
-//! front panel both are shared with the display path, and [`panel`] covers the
-//! expander that drives them.
+//! The driver drives no pins: `RST` and `IRQ` routing belongs to the board,
+//! which is the only layer that knows how those lines are shared with the
+//! display path.
 //!
 //! The driver splits into small, testable pieces:
 //!
 //! - [`io`]: register access over a `embedded_hal::i2c::I2c` bus.
 //! - [`logic`]: pure gesture/coordinate decoding helpers.
 //! - [`state`]: IRQ gated polling state machine and contact tracking.
-//! - [`panel`]: the TCA6408A expander that drives `TP_RESET`, `RES`, and `CS`.
 //!
 //! Two I2C flavours share one API:
 //!
@@ -64,8 +63,6 @@ use defmt::Format;
 pub mod io;
 /// Pure gesture and coordinate decoding.
 pub mod logic;
-/// TCA6408A panel slow-control path shared with the touch controller.
-pub mod panel;
 /// Device register map.
 pub mod regs;
 /// IRQ gated polling state machine.

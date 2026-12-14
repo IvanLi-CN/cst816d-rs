@@ -113,7 +113,7 @@ pub const fn vertical_gesture_direction(raw: u8) -> Option<VerticalGestureDirect
 }
 
 /// Map a raw panel-space point onto UI space for the `LandscapeSwapped` panel
-/// orientation in use on the front panel.
+/// orientation.
 ///
 /// The board reports a portrait-like space (`x = 0..ui_h`, `y = 0..ui_w`). Any
 /// point whose ordering does not match either the native or the legacy

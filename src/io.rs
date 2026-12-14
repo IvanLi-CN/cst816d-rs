@@ -1,8 +1,7 @@
 //! Register access over an `embedded-hal` I2C bus.
 //!
 //! The driver owns no pins: reset (`RST`) and interrupt (`IRQ`) lines stay with
-//! the board code, which is the only place that knows how they are routed (on
-//! the Mains Aegis front panel, `TP_RESET` is driven by a TCA6408A port bit).
+//! the board code, which is the only place that knows how they are routed.
 //!
 //! Two I2C flavours share one construction API:
 //!
@@ -78,8 +77,8 @@ impl<BUS> Cst816d<BUS> {
         self.bus
     }
 
-    /// Borrow the bus (for example to share it with the panel slow-control
-    /// expander on the same I2C port).
+    /// Borrow the bus (for example to share it with another device on the same
+    /// I2C port).
     pub fn bus_mut(&mut self) -> &mut BUS {
         &mut self.bus
     }

@@ -15,6 +15,16 @@ or a persistent contract. It answers "how incompatible is this change", not
 Judge API and state separately. A crate that keeps no persistent state marks
 `persistent_state.applicable = false` and does not infer API impact from that.
 
+## Withdrawn releases
+
+A version is yanked when its published surface was wrong rather than superseded.
+A yanked version keeps working for lockfiles that already select it, but it is
+not the baseline any more, and its surface stops constraining the next release:
+removing an item that only a withdrawn version exposed is a `patch`.
+
+`CHANGELOG.md` records the withdrawal under the version that removes the
+surface, naming what moved out and why.
+
 ## Where it is recorded
 
 Classification is optional and not required per PR. When a change is genuinely
